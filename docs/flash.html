@@ -21,10 +21,10 @@
 <body>
 <h1>WLED firmware for the BruCON 0x10 badge</h1>
 <p>This flashes the latest CI build of the <a href="https://github.com/franclaw/wled-brucon0x10-badge">BruCON 0x10 badge WLED port</a> (ESP32-S2, 4 MB flash).</p>
-<p class="warn">This overwrites the badge's original firmware. WLED starts as access point <b>WLED-Setup</b> on first boot (UI at http://4.3.3.3).</p>
+<p class="warn">This overwrites the badge's original firmware. WLED starts as access point <b>WLED-Setup</b> on first boot (UI at http://4.3.2.1).</p>
 
 <h2>1. Put the badge in download mode first</h2>
-<p>The badge's firmware occupies the normal USB serial port, so you must enter download mode — the badge will appear as a <b>different device</b> ("USB-JTAG/serial debug unit", VID 303A PID 1001):</p>
+<p>The badge's firmware occupies the normal USB serial port, so you must enter download mode — the badge will appear as a <b>different device</b> ("ESP32-S2", VID 303A PID 0002):</p>
 <ol class="steps">
   <li>Unplug the badge.</li>
   <li>Press <span class="kbd">B</span> <b>2 times</b> so that the screen turns off.</li>
@@ -42,8 +42,8 @@ const statusEl = document.getElementById("status");
 const btn = document.getElementById("btn");
 const log = (t) => { statusEl.textContent += t + "\n"; statusEl.scrollTop = statusEl.scrollHeight; };
 
-// ESP32-S2 native USB-JTAG/serial debug unit — what download mode exposes.
-const JTAG_VID = 0x303a, JTAG_PID = 0x1001;
+// The ESP32-S2 ROM exposes a native USB CDC download port.
+const ROM_VID = 0x303a, ROM_PID = 0x0002;
 
 async function flash() {
   btn.disabled = true;
@@ -51,10 +51,10 @@ async function flash() {
   try {
     const port = await navigator.serial.requestPort();
     let info = null;
-    try { info = port.getInfo().usbProductInfo || null; } catch {}
-    if (info && info.vendorId != null && !(info.vendorId === JTAG_VID && info.productId === JTAG_PID)) {
-      log(`⚠️ Selected device USB ${info.vendorId.toString(16)}:${info.productId.toString(16)} — that looks like the badge running its firmware, not download mode.`);
-      log("Follow the 3 steps above first, then press the button again and pick the new 'USB-JTAG/serial' device.");
+    try { info = port.getInfo(); } catch {}
+    if (info && info.usbVendorId != null && !(info.usbVendorId === ROM_VID && info.usbProductId === ROM_PID)) {
+      log(`⚠️ Selected device USB ${info.usbVendorId.toString(16)}:${info.usbProductId.toString(16)} — that looks like the badge running its firmware, not download mode.`);
+      log("Follow the 3 steps above first, then press the button again and pick the new 'ESP32-S2' device.");
       return;
     }
     transport = new Transport(port, true);
@@ -65,8 +65,8 @@ async function flash() {
     });
     const chip = await esp.main();
     log(`Connected: ${chip}. Downloading firmware…`);
-    const res = await fetch("firmware.bin");
-    if (!res.ok) throw new Error("firmware.bin HTTP " + res.status);
+    const res = await fetch("firmware-merged.bin");
+    if (!res.ok) throw new Error("firmware-merged.bin HTTP " + res.status);
     const data = new Uint8Array(await (await res.blob()).arrayBuffer());
     log(`Flashing ${data.length} bytes at 0x0…`);
     const t0 = Date.now();
@@ -74,7 +74,7 @@ async function flash() {
     await esp.writeFlash({
       fileArray: [{ data, address: 0x0 }],
       flashMode: "dio",
-      flashFreq: "40m",
+      flashFreq: "keep",
       flashSize: "keep",
       eraseAll: false,
       compress: true,
@@ -91,7 +91,7 @@ async function flash() {
     if (/No port selected/i.test(msg)) { log("No port selected."); }
     else if (/timeout|no response|failed to connect/i.test(msg)) {
       log("❌ No esptool response — that port is probably the running firmware, not download mode.");
-      log("Repeat the 3 steps above (unplug, B×2, hold white button while plugging in) and pick the new USB-JTAG/serial device.");
+      log("Repeat the 3 steps above (unplug, B×2, hold white button while plugging in) and pick the new ESP32-S2 device.");
     } else log("❌ " + msg);
     try { await transport.disconnect(); } catch {}
   } finally {

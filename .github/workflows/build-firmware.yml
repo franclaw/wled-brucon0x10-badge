@@ -39,6 +39,15 @@ jobs:
       - name: Build brucon_badge firmware
         run: pio run -e brucon_badge
 
+      - name: Merge the full ESP32-S2 flash image
+        run: |
+          python ~/.platformio/packages/tool-esptoolpy/esptool.py --chip esp32s2 merge_bin \
+            -o .pio/build/brucon_badge/firmware-merged.bin --flash_mode dio --flash_size 4MB \
+            0x1000 .pio/build/brucon_badge/bootloader.bin \
+            0x8000 .pio/build/brucon_badge/partitions.bin \
+            0xe000 ~/.platformio/packages/framework-arduinoespressif32/tools/partitions/boot_app0.bin \
+            0x10000 .pio/build/brucon_badge/firmware.bin
+
       - name: Upload firmware artifact
         uses: actions/upload-artifact@v4
         with:
@@ -46,9 +55,10 @@ jobs:
           path: |
             .pio/build/brucon_badge/firmware.bin
             .pio/build/brucon_badge/firmware.elf
+            .pio/build/brucon_badge/firmware-merged.bin
 
       - name: Stage Pages site (flasher + latest firmware)
-        run: cp .pio/build/brucon_badge/firmware.bin docs/firmware.bin
+        run: cp .pio/build/brucon_badge/firmware-merged.bin docs/firmware-merged.bin
 
       - name: Setup Pages
         uses: actions/configure-pages@v5

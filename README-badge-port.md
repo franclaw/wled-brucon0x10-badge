@@ -9,9 +9,10 @@ branch `feature/brucon24` (local clone: `~/gitProjects/badgepython`).
 
 ## Status
 
-- `pio run -e brucon_badge` compiles; stock `lolin_s2_mini` build also passes.
-- **Not yet verified on hardware.** Driver init timing (I2S0.out_link.start order, DMA loop) was flagged
-  for review against the original firmware and has not been flashed/tested.
+- The `brucon_badge` build was flashed and verified on a BruCON 0x10. WLED reported
+  its 32×19 matrix and active setup access point over USB serial.
+- The board build limits LED duty cycle and Wi-Fi transmit power to give the supply
+  headroom. The lower transmit power also limits Wi-Fi range.
 - The port targets the LED matrix; badge buttons are wired via `BTNPIN` build flags only.
 
 ## Build / flash
@@ -23,7 +24,7 @@ so flashing via esptool needs **download mode** first:
 2. Press **B two times** until the screen turns off.
 3. While **holding the white button on the back**, plug the USB cable back in.
 
-The chip then appears as a separate USB-JTAG/serial device (VID `303A` PID `1001`).
+The ESP32-S2 ROM then appears as a separate USB CDC device (VID `303A` PID `0002`).
 
 ```sh
 pio run -e brucon_badge                    # build
@@ -33,7 +34,13 @@ pio run -e brucon_badge -t upload          # flash (badge in download mode)
 Or use the web flasher: https://franclaw.github.io/wled-brucon0x10-badge/flash.html
 
 Firmware artifact: every push to `master` builds via GitHub Actions, uploads
-`WLED-BruCON-badge-firmware` (firmware.bin/.elf), and updates the Pages flasher with that exact build.
+`WLED-BruCON-badge-firmware` (firmware.bin/.elf), and updates the Pages flasher with the merged image from that build. The application-only
+`firmware.bin` starts at `0x10000`. The merged image is written at `0x0` and includes
+the bootloader, partition table, and OTA boot data.
+
+During startup, the display shows one through four blue bars for display, configuration,
+effects, and Wi-Fi initialization. Five green bars indicate that the web server has
+started on Wi-Fi or the setup access point. The green bars clear after 1.5 seconds.
 
 ## Changes vs upstream
 
