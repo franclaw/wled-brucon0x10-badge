@@ -631,7 +631,9 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
 #define TOUCH_THRESHOLD 32 // limit to recognize a touch, higher value means more sensitive
 
 // Size of buffer for API JSON object (increase for more segments)
-#ifdef ESP8266
+#if defined(WLED_ENABLE_BRUCON_BADGE)
+  #define JSON_BUFFER_SIZE 16384 // Keep more internal RAM available for the matrix and effects.
+#elif defined(ESP8266)
   #define JSON_BUFFER_SIZE 10240
 #else
   #if defined(CONFIG_IDF_TARGET_ESP32S2)
@@ -642,7 +644,9 @@ static_assert(WLED_MAX_BUSSES <= 32, "WLED_MAX_BUSSES exceeds hard limit");
 #endif
 
 // minimum heap size required to process web requests: try to keep free heap above this value
-#ifdef ESP8266
+#if defined(WLED_ENABLE_BRUCON_BADGE)
+  #define MIN_HEAP_SIZE (12*1024) // Preserve a contiguous block for the web UI on the S2.
+#elif defined(ESP8266)
   #define MIN_HEAP_SIZE (9*1024)
 #else
   #define MIN_HEAP_SIZE (15*1024) // WLED allocation functions (util.cpp) try to keep this much contiguous heap free for other tasks
