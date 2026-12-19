@@ -13,6 +13,9 @@ branch `feature/brucon24` (local clone: `~/gitProjects/badgepython`).
   its 32×19 matrix and active setup access point over USB serial.
 - The board build limits LED duty cycle and Wi-Fi transmit power to give the supply
   headroom. The lower transmit power also limits Wi-Fi range.
+- With power-on enabled and no boot preset configured, the badge cycles through the
+  registered WLED effects every 10 seconds. A manually selected effect or preset
+  takes over until the next boot. Selecting a boot preset overrides the carousel.
 - Effect switches are immediate to avoid holding two full effects in RAM.
 - The port targets the LED matrix; badge buttons are wired via `BTNPIN` build flags only.
 
