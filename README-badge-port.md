@@ -16,13 +16,24 @@ branch `feature/brucon24` (local clone: `~/gitProjects/badgepython`).
 
 ## Build / flash
 
+The badge's firmware (incl. this WLED port, `ARDUINO_USB_CDC_ON_BOOT=1`) owns the only USB serial port,
+so flashing via esptool needs **download mode** first:
+
+1. Unplug the badge.
+2. Press **B two times** until the screen turns off.
+3. While **holding the white button on the back**, plug the USB cable back in.
+
+The chip then appears as a separate USB-JTAG/serial device (VID `303A` PID `1001`).
+
 ```sh
 pio run -e brucon_badge                    # build
-pio run -e brucon_badge -t upload          # flash (USB-CDC on boot, no button combo needed)
+pio run -e brucon_badge -t upload          # flash (badge in download mode)
 ```
 
-Firmware artifact: every push to `master` builds via GitHub Actions and uploads
-`WLED-BruCON-badge-firmware` (firmware.bin/.elf) from the run page.
+Or use the web flasher: https://franclaw.github.io/wled-brucon0x10-badge/flash.html
+
+Firmware artifact: every push to `master` builds via GitHub Actions, uploads
+`WLED-BruCON-badge-firmware` (firmware.bin/.elf), and updates the Pages flasher with that exact build.
 
 ## Changes vs upstream
 
